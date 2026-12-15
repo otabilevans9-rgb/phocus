@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ reg.title }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ reg.title }}</h1>{% if reg.intro %}<div class="sub" style="max-width:820px">{{ reg.intro }}</div>{% endif %}</div>
+  <div class="actions">
+  {% if key == 'admissions' or key == 'wards' %}<a class="btn sec" href="/bedboard">{{ icon('bed','sm') }} Bed board</a>{% endif %}
+  {% if writable %}<a class="btn" href="/r/{{ key }}/new{% if request.args.get('patient_id') %}?patient_id={{ request.args.get('patient_id') }}{% endif %}">{{ icon('plus','sm') }} Add {{ reg.singular }}</a>{% endif %}</div>
+</div>
+<form class="toolbar" method="get">
+  {% if reg.search %}<div style="position:relative"><span style="position:absolute;left:10px;top:9px;color:var(--faint)">{{ icon('search','sm') }}</span><input type="search" name="q" value="{{ term }}" placeholder="Search {{ reg.title|lower }}…" style="padding-left:32px;min-width:280px"></div>{% endif %}
+  {% if filt_choices %}<select name="f" onchange="this.form.requestSubmit()"><option value="">All</option>
+    {% for v, l in filt_choices %}{% if v %}<option value="{{ v }}" {{ 'selected' if request.args.get('f')==v }}>{{ l }}</option>{% endif %}{% endfor %}</select>{% endif %}
+  <span class="muted small">{{ total }} record{{ '' if total == 1 else 's' }}</span>
+  <a class="btn ghost sm" style="margin-left:auto" href="?{{ request.query_string.decode() }}&export=csv">{{ icon('download','sm') }} Export CSV</a>
+</form>
+<div class="tablewrap"><table>
+  <thead><tr>{% for c in reg.list %}<th>{{ label_for(reg, c) }}</th>{% endfor %}<th></th></tr></thead><tbody>
+  {% for r in rows %}
+  {% set href = ('/patients/' if key=='patients' else '/stock/') ~ r.id if reg.detail else ('/r/' ~ key ~ '/' ~ r.id ~ '/edit' if writable else '') %}
+  <tr {% if href %}class="click" data-href="{{ href }}"{% endif %}>
+    {% for c in reg.list %}<td>{% if loop.first %}<b style="font-weight:560">{% if reg.detail %}<a href="{{ href }}">{{ display(r, c, reg, fac) }}</a>{% else %}{{ display(r, c, reg, fac) }}{% endif %}</b>{% else %}{{ display(r, c, reg, fac) }}{% endif %}</td>{% endfor %}
+    <td class="right" style="white-space:nowrap">{% if writable %}<a class="btn ghost sm" href="/r/{{ key }}/{{ r.id }}/edit">Edit</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="{{ reg.list|length + 1 }}"><div class="empty">{{ icon('inbox') }}<div>{{ 'No matches for “' ~ term ~ '”.' if term else 'No ' ~ reg.title|lower ~ ' yet.' }}</div>{% if writable and not term %}<div class="mt"><a class="btn sm" href="/r/{{ key }}/new">Add the first {{ reg.singular }}</a></div>{% endif %}</div></td></tr>
+  {% endfor %}
+</tbody></table></div>
+{% if pages > 1 %}<div class="pager">
+  {% if page > 1 %}<a class="btn sec sm" href="?q={{ term }}&f={{ request.args.get('f','') }}&page={{ page-1 }}">← Previous</a>{% endif %}
+  <span class="small muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn sec sm" href="?q={{ term }}&f={{ request.args.get('f','') }}&page={{ page+1 }}">Next →</a>{% endif %}
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% from "_icons.html" import icon %}
+{% macro kpi(k) -%}
+<a class="kpi {{ 'spark' if k.spark }}" href="{{ k.href }}">
+  {% if k.ic %}<span class="ic">{{ icon(k.ic,'sm') }}</span>{% endif %}
+  <div class="l">{{ k.l }}</div><div class="v">{{ k.v }}</div>{% if k.d %}<div class="d">{{ k.d }}</div>{% endif %}
+  {% if k.spark %}<canvas data-chart='{{ k.spark }}'></canvas>{% endif %}
+</a>
+{%- endmacro %}
+{% macro chart(spec, cls='') -%}
+{% if spec %}<div class="chart-box {{ cls }}"><canvas data-chart='{{ spec }}'></canvas></div>{% else %}<div class="empty small">No data yet</div>{% endif %}
+{%- endmacro %}
+{% macro status(s) -%}
+{% set m = {'Sent':'info','Requested':'info','Accepted':'accent','Ready':'brand','Arrived':'brand','Dispatched':'brand',
+ 'Completed':'ok','Dispensed':'ok','Available':'ok','Paid':'ok','Declined':'bad','Out of service':'bad','Unpaid':'bad',
+ 'On call':'soon','Part-paid':'soon','Cancelled':'','Emergency':'bad','Urgent':'soon','Routine':''} %}
+<span class="pill {{ m.get(s,'') }}">{{ s }}</span>
+{%- endmacro %}
+{% macro reg_badge(b) -%}
+<span class="verified {{ b[0] }}">{{ icon('shield','sm') if b[0]=='ok' else (icon('alert','sm') if b[0]=='bad' else '') }}{{ b[1] }}</span>
+{%- endmacro %}
+{% macro empty(text, ic='inbox', action=None, href=None) -%}
+<div class="empty">{{ icon(ic) }}<div>{{ text }}</div>{% if action %}<div style="margin-top:10px"><a class="btn sm" href="{{ href }}">{{ action }}</a></div>{% endif %}</div>
+{%- endmacro %}

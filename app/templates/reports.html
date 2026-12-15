@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_ui.html" import chart %}{% from "_icons.html" import icon %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="head noprint"><div><h1>Analytics</h1><div class="sub">{{ an.start|d }} – {{ an.end|d }} · by {{ an.gran }} · click bars and slices to drill in</div></div>
+  <div class="seg">{% for d, l in [(30,'30 days'),(90,'90 days'),(180,'6 months'),(365,'12 months')] %}<a href="?range={{ d }}&period={{ period }}" class="{{ 'on' if days==d }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="grid g{{ [an.kpis|length, 5]|min if an.kpis|length >= 3 else 3 }} noprint" style="margin-bottom:14px">
+{% for k in an.kpis %}<a class="kpi" href="{{ k.href }}"><span class="ic">{{ icon(k.ic,'sm') }}</span><div class="l">{{ k.l }}</div><div class="v">{{ k.v }}</div>
+  <div class="d">{% if k.delta is not none and k.delta is defined %}<span style="color:{{ 'var(--ok)' if k.delta >= 0 else 'var(--bad)' }};font-weight:600">{{ '▲' if k.delta >= 0 else '▼' }} {{ k.delta|abs }}%</span> vs previous {{ days }} days{% else %}{{ k.d or '' }}{% endif %}</div></a>{% endfor %}
+</div>
+{% set c = an.charts %}
+<div class="grid g3 noprint">
+  {% if c.attendance %}<div class="card span2 mb0"><div class="card-h"><h2>OPD attendance</h2><span class="xs faint">new · review · emergency</span></div>{{ chart(c.attendance,'lg') }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Payer mix</h2></div>{{ chart(c.payers) }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Top diagnoses</h2><span class="xs faint">click to open cases</span></div>{{ chart(c.diagnoses,'lg') }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Age & sex</h2></div>{{ chart(c.agesex,'lg') }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Outcomes</h2></div>{{ chart(c.outcomes,'lg') }}</div>{% endif %}
+  {% if c.revenue %}<div class="card span2 mb0"><div class="card-h"><h2>Revenue</h2><span class="xs faint">GHS billed vs collected</span></div>{{ chart(c.revenue,'lg') }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Billed by payer</h2></div>{{ chart(c.revpayer,'lg') }}</div>{% endif %}
+  {% if c.newpatients %}<div class="card mb0"><div class="card-h"><h2>New registrations</h2></div>{{ chart(c.newpatients) }}</div>{% endif %}
+  {% if c.mch %}<div class="card mb0"><div class="card-h"><h2>Maternal health</h2></div>{{ chart(c.mch) }}</div>{% endif %}
+  {% if c.lab %}<div class="card mb0"><div class="card-h"><h2>Lab tests by section</h2></div>{{ chart(c.lab) }}</div>{% endif %}
+  {% if c.referrals %}<div class="card mb0"><div class="card-h"><h2>Referrals</h2></div>{{ chart(c.referrals) }}</div>
+  <div class="card mb0"><div class="card-h"><h2>Where we refer</h2></div>{{ chart(c.refdest) }}</div>{% endif %}
+</div>
+
+<div class="head mt" style="margin-top:28px"><div><h1 style="font-size:17px">Quarterly return · {{ period }}</h1><div class="sub">{{ start|d }} to {{ end|d }} · for DHIMS2 / District Health Directorate</div></div>
+  <form method="get" class="noprint hstack" style="margin:0"><input type="hidden" name="range" value="{{ days }}"><select name="period" onchange="this.form.requestSubmit()" style="width:auto">{% for p in periods %}<option {{ 'selected' if p==period }}>{{ p }}</option>{% endfor %}</select>
+  <a class="btn sec sm" href="?period={{ period }}&export=csv">{{ icon('download','sm') }} CSV</a> <button type="button" class="btn sec sm" onclick="print()">{{ icon('print','sm') }} Print</button></form></div>
+{% if subs %}<div class="banner">{{ icon('check') }}<div>Submitted: {% for s in subs %}{{ s.submitted_on|d }} to {{ s.submitted_to or 'n/a' }}{% if s.reference %} (ref {{ s.reference }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div></div>
+{% elif can_write('reports') %}
+<form method="post" class="card noprint hstack" style="flex-wrap:wrap;gap:10px"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="period" value="{{ period }}">
+  <div style="flex:1;min-width:260px"><b>Log {{ period }} as submitted</b><div class="small muted">Once the figures are in DHIMS2 or sent to the District Health Directorate.</div></div>
+  <select name="submitted_to" style="width:auto"><option>DHIMS2 / District Health Directorate</option><option>Ministry of Health</option><option>Other</option></select>
+  <input name="reference" placeholder="Reference" style="width:160px"><button class="btn sm">Mark submitted</button></form>{% endif %}
+<div style="columns:3 320px;column-gap:14px">
+{% for title, rows in sections %}
+  <div class="card p0" style="break-inside:avoid;display:inline-block;width:100%"><div class="card-h"><h2>{{ title }}</h2></div><table><tbody>{% for k, v in rows %}<tr><td>{{ k }}</td><td class="num"><b>{{ v }}</b></td></tr>{% else %}<tr><td class="muted">No data.</td></tr>{% endfor %}</tbody></table></div>
+{% endfor %}
+</div>
+{% endblock %}

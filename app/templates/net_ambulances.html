@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_ui.html" import status %}{% from "_icons.html" import icon %}
+{% block title %}Ambulances{% endblock %}
+{% block content %}
+{% set refq = ('?referral=' ~ request.args.get('referral')) if request.args.get('referral') else '' %}
+<div class="head"><div><h1>Ambulances</h1><div class="sub">Available ambulances from facilities near you, and your own fleet.</div></div>
+  {% if can_write('network') %}<a class="btn sec" href="/ambulances/new">{{ icon('plus','sm') }} Add our ambulance</a>{% endif %}</div>
+<div class="banner" style="background:var(--bad-soft)">{{ icon('phone') }}<div><b>Life-threatening emergency?</b> Call <a href="tel:112"><b>112</b></a> (National Ambulance Service) first. Network ambulances are for transfers between facilities.</div></div>
+<div class="grid g3">
+  <div class="card span2 p0 mb0">
+    <div class="card-h"><h2>Near you</h2>
+      <form method="get" onchange="this.requestSubmit()">{% if request.args.get('referral') %}<input type="hidden" name="referral" value="{{ request.args.get('referral') }}">{% endif %}<div class="seg">{% for r in RADII %}<label><input type="radio" name="radius" value="{{ r }}" {{ 'checked' if radius==r }}>{{ r }} km</label>{% endfor %}</div></form></div>
+    <table><thead><tr><th>Ambulance</th><th>Facility</th><th>Distance</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for a, d, basis in near %}<tr><td><b style="font-weight:600">{{ a.call_sign }}</b><div class="xs muted">{{ a.kind }}{% if a.equipment %} · {{ a.equipment[:60] }}{% endif %}</div></td>
+      <td><a href="/facility/{{ a.facility.id }}">{{ a.facility.name }}</a></td>
+      <td class="num">{{ (d ~ ' km') if d is not none else ('same district' if basis=='district' else 'same region') }}</td><td>{{ status(a.status) }}</td>
+      <td class="right" style="white-space:nowrap">{% if a.phone or a.facility.phone %}<a class="btn ghost sm" href="tel:{{ a.phone or a.facility.phone }}">{{ icon('phone','sm') }} Call</a>{% endif %}
+        {% if a.status == 'Available' and can_write('network') %}<a class="btn sm" href="/ambulances/{{ a.id }}/request{{ refq }}">Request</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">{{ icon('ambulance') }}<div>No network ambulances within {{ radius }} km.{% if not located %} <a href="/network/profile">Add your map location</a> for distance search.{% endif %}</div></td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card mb0"><div class="card-h"><h2>Our fleet</h2></div>
+    {% for a in fleet %}<div class="li"><span style="color:var(--brand-2)">{{ icon('ambulance','sm') }}</span><div style="flex:1;min-width:0"><div class="t small">{% if can_write('network') %}<a href="/ambulances/{{ a.id }}/edit">{{ a.call_sign }}</a>{% else %}{{ a.call_sign }}{% endif %}{% if not a.listed %} <span class="pill plain xs">hidden</span>{% endif %}</div><div class="m">{{ a.kind }}</div></div>
+      {% if can_write('network') %}<form method="post" action="/ambulances/{{ a.id }}/status"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><select name="status" onchange="this.form.requestSubmit()" style="height:28px;font-size:12px;width:auto">{% for s in AMB_STATUSES %}<option {{ 'selected' if a.status==s }}>{{ s }}</option>{% endfor %}</select></form>{% else %}{{ status(a.status) }}{% endif %}</div>
+    {% else %}<div class="small muted">No ambulances listed. If you have one, add it so nearby facilities can request it.</div>{% endfor %}
+  </div>
+</div>
+{% for title, rows, owner in [('Requests for our ambulances', incoming, true), ('Our requests', outgoing, false)] %}
+<div class="card p0 mt"><div class="card-h"><h2>{{ title }}</h2></div>
+<table><thead><tr><th>When</th><th>{{ 'From' if owner else 'Ambulance' }}</th><th>Patient</th><th>Pick-up → destination</th><th>Contact</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="small muted">{{ r.created_at|d }}</td><td>{{ r.requester.name if owner else (r.ambulance.call_sign ~ ' · ' ~ r.owner.name) }}</td>
+<td>{{ r.patient_name or '' }}<div class="xs muted">{{ r.condition or '' }}</div></td><td class="small">{{ r.pickup }} → {{ r.destination or '—' }}</td>
+<td class="small"><a href="tel:{{ r.contact_phone }}">{{ r.contact_phone }}</a></td><td>{{ status(r.status) }} {% if r.urgency != 'Routine' %}{{ status(r.urgency) }}{% endif %}</td>
+<td class="right" style="white-space:nowrap">{% if can_write('network') %}<form method="post" action="/ambulance-requests/{{ r.id }}" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+{% if owner %}{% if r.status == 'Requested' %}<button class="btn sm" name="action" value="accept">Accept</button> <button class="btn danger sm" name="action" value="decline">Decline</button>{% endif %}
+{% if r.status in ('Requested','Accepted') %} <button class="btn sec sm" name="action" value="dispatch">Dispatched</button>{% endif %}
+{% if r.status in ('Accepted','Dispatched') %} <button class="btn sec sm" name="action" value="complete">Completed</button>{% endif %}
+{% elif r.status in ('Requested','Accepted') %}<button class="btn ghost sm" name="action" value="cancel">Cancel</button>{% endif %}</form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="empty small">None yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endfor %}
+{% endblock %}

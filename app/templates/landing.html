@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ APP_NAME }} · Facility management, referrals and e-prescriptions</title>
+<link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css?v={{ ASSET_V }}"></head>
+{% from "_icons.html" import icon %}
+<body class="landing">
+<section class="hero"><div class="in">
+  <div class="lnav" style="padding:18px 0;max-width:none">
+    <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2dd4bf,#6366f1);display:grid;place-items:center;color:#fff;font-weight:800">P</div>
+    <b style="color:#fff;letter-spacing:.06em">{{ APP_NAME }}</b><span class="small" style="color:#6b7fa3">by {{ COMPANY }}</span>
+    <span style="flex:1"></span><a href="/login" style="color:#cdd8ea">Sign in</a><a class="btn" href="/signup">Get started</a>
+  </div>
+  <h1>One connected system for clinics, hospitals and pharmacies.</h1>
+  <p>Run patients, wards, billing and stock. Refer to the best nearby facility, call an available ambulance, and send e-prescriptions to the pharmacy your patient picks — with a live standards readiness score for your facility type.</p>
+  <p style="margin-top:26px" class="hstack"><a class="btn lg" href="/signup">Create a free workspace</a><a class="btn lg sec" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none" href="/login">Sign in</a></p>
+  <div class="shot"><div class="grid g4" style="gap:10px">
+    {% for l, v, c in [('Patients today','42','#2dd4bf'),('Beds free','11 / 40','#818cf8'),('Referrals in','3','#f59e0b'),('Readiness','86%','#22c55e')] %}
+    <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px"><div class="small" style="color:#8fa3c4">{{ l }}</div><div style="font-size:24px;font-weight:700;color:#fff">{{ v }}</div><div style="height:4px;border-radius:4px;margin-top:10px;background:{{ c }};width:{{ [60,45,30,86][loop.index0] }}%"></div></div>
+    {% endfor %}</div><div style="height:22px"></div></div>
+</div></section>
+<section class="lsec"><div class="in">
+  <h2>Everything a facility runs on</h2><p class="muted" style="margin:0 0 18px">Modules switch on for your facility type, and change automatically when you upgrade.</p>
+  <div class="grid g3">
+    {% for ic, t, d in [
+      ('users','Patients & clinical','OPD, antenatal, deliveries, FP/EPI, admissions and bed board, lab, imaging, theatre, procedures and residential care.'),
+      ('share','Referral network','Nearby facilities ranked by distance, specialty match, free beds, staffing and register status. Send records with the patient’s consent.'),
+      ('ambulance','Ambulances','List your ambulances as available. Others in the network see them by distance and request a pick-up in one step.'),
+      ('pill','E-prescriptions','Send prescriptions to a pharmacy that has the drugs in stock. Pharmacies fulfil, dispense and refer patients back.'),
+      ('wallet','Billing, NHIS & stock','Invoices for cash, NHIS, insurance and MoMo; claim tracking; batch and expiry stock with FEFO dispensing.'),
+      ('chart','Interactive analytics','Attendance trends, top diagnoses, payer mix, revenue, maternity and lab output — click any chart to drill in.')] %}
+    <div class="feat"><div class="fi">{{ icon(ic) }}</div><b>{{ t }}</b><p>{{ d }}</p></div>{% endfor %}
+  </div>
+</div></section>
+<section class="lsec alt"><div class="in">
+  <h2>Built for every type of facility</h2>
+  <ul class="types" style="margin-top:14px">{% for g, ts in groups.items() %}{% for t in ts %}<li>{{ t.name }}</li>{% endfor %}{% endfor %}</ul>
+  <p class="small muted" style="margin-top:18px">{{ APP_NAME }} is a product of {{ COMPANY }} ({{ COMPANY_FULL }}).</p>
+</div></section>
+</body></html>

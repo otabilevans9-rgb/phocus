@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Standards readiness{% endblock %}
+{% block content %}
+{% set t = ev.type %}
+<div class="head">
+  <div><h1>Standards readiness: {{ t.name }}</h1>
+    <div class="muted small">Checked against the general standards and the {{ t.name }} standards. Generated {{ today|d }}.</div></div>
+  <div class="noprint"><a class="btn sec" href="#" onclick="window.print();return false">Print / save as PDF</a></div>
+</div>
+<div class="grid g3">
+  <div class="card">
+    {% set c = '#1f8a4c' if ev.score >= 80 else ('#a86400' if ev.score >= 50 else '#b42318') %}
+    <div class="score"><div class="ring" style="--p:{{ ev.score }};--c:{{ c }}"><b>{{ ev.score }}%</b></div>
+      <div class="small"><div><span class="pill ok">{{ ev.counts.pass }}</span> met</div>
+        <div style="margin-top:4px"><span class="pill soon">{{ ev.counts.warn }}</span> attention</div>
+        <div style="margin-top:4px"><span class="pill bad">{{ ev.counts.fail }}</span> gaps</div>
+        <div style="margin-top:4px"><span class="pill st-na">{{ ev.counts.na }}</span> n/a</div></div></div>
+  </div>
+  <div class="card" style="grid-column:span 2">
+    <h3>By area</h3>
+    {% for s in ev.sections %}
+      <div style="display:grid;grid-template-columns:200px 1fr 46px;gap:10px;align-items:center;margin-bottom:6px">
+        <a href="#{{ s.key }}" class="small" style="text-decoration:none">{{ s.title }}</a>
+        <div class="bar"><i style="width:{{ s.score }}%;background:{{ '#1f8a4c' if s.score >= 80 else ('#d18a1a' if s.score >= 50 else '#b42318') }}"></i></div>
+        <span class="small right">{{ s.score }}%</span></div>
+    {% endfor %}
+  </div>
+</div>
+{% if t.not_allowed %}<div class="flash warning">Not permitted for a {{ t.name }}: {{ t.not_allowed|join('; ') }}.</div>{% endif %}
+{% set next_url = "" %}{% include "_sections.html" %}
+{% if t.services %}<div class="card"><h2>Services listed for a {{ t.name }}</h2><ul>{% for s in t.services %}<li>{{ s }}</li>{% endfor %}</ul></div>{% endif %}
+<p class="small muted">"Auto" items are calculated from your registers (staff, documents, equipment, wards, logs). Other items are confirmed by your team. This check helps you keep the facility up to standard.</p>
+{% endblock %}

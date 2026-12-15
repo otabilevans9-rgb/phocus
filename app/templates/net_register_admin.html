@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Facilities register{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb"><a href="/platform">Platform</a></div><h1>Public facilities register</h1>
+<div class="sub">{{ count }} entries · {{ 'sample data — import the official list to replace it' if sample else 'imported list' }}. Used for the “HeFRA licensed” status in the referral directory.</div></div></div>
+<form method="post" enctype="multipart/form-data" class="card"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<h2>Import</h2><p class="small muted" style="margin-top:0">Upload the published list (PDF or CSV), or paste rows copied from it. CSV columns: Name of facility, Type, Region, District, Town, Ownership, Date, Expiry.</p>
+<div class="fgrid"><div class="full"><input type="file" name="file" accept=".csv,.txt,.pdf"></div>
+<div class="full"><textarea name="text" rows="6" placeholder="1 ACTUAL VIEW DIAGNOSTICS-KENYASI BASIC IMAGING CENTRE AHAFO ASUTIFI NORTH MUNICIPAL KENYASI PRIVATE 10/31/2026">{{ text or '' }}</textarea></div></div>
+<p class="hstack"><button class="btn sec" name="preview" value="1">Preview</button><button class="btn" onclick="return confirm('Replace the whole register with this list?')">Import & replace</button></p></form>
+{% if preview %}<div class="card p0"><div class="card-h"><h2>Preview · {{ total }} rows found</h2></div><table><thead><tr><th>Name</th><th>Type</th><th>Region</th><th>District</th><th>Town</th><th>Ownership</th><th>Expiry</th></tr></thead><tbody>
+{% for r in preview %}<tr><td>{{ r.name }}</td><td>{{ r.ftype }}</td><td>{{ r.region }}</td><td>{{ r.district }}</td><td>{{ r.town }}</td><td>{{ r.ownership }}</td><td>{{ r.expiry|d }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}
+<div class="card p0"><div class="card-h"><h2>Entries</h2><form method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name or district" style="width:240px"></form></div>
+<table><thead><tr><th>Name</th><th>Type</th><th>Region</th><th>District</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+{% for e in rows %}<tr><td>{{ e.name }}</td><td class="muted">{{ e.ftype or '' }}</td><td>{{ e.region or '' }}</td><td>{{ e.district or '' }}</td><td class="tnum">{{ e.expiry|d }}</td><td>{% if e.valid %}<span class="pill ok">Valid</span>{% else %}<span class="pill bad">Expired</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

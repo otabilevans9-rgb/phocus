@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_ui.html" import status %}{% from "_icons.html" import icon %}{% block title %}Request ambulance{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb"><a href="/ambulances">Ambulances</a></div><h1>Request {{ a.call_sign }}</h1>
+<div class="sub">{{ a.kind }} · {{ a.facility.name }}{% if d is not none %} · {{ d }} km away{% endif %} · {{ status(a.status) }}</div></div>
+{% if a.phone or a.facility.phone %}<a class="btn sec" href="tel:{{ a.phone or a.facility.phone }}">{{ icon('phone','sm') }} Call {{ a.phone or a.facility.phone }}</a>{% endif %}</div>
+<form method="post" class="card" style="max-width:760px"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% if ref %}<input type="hidden" name="referral" value="{{ ref.id }}">{% endif %}
+<div class="fgrid">
+  <div><label>Patient</label><input name="patient_name" value="{{ ref.patient_name if ref else '' }}"></div>
+  <div><label>Urgency</label><select name="urgency">{% for u in URGENCY %}<option {{ 'selected' if (ref.urgency if ref else 'Urgent')==u }}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="full"><label>Condition / what the crew should prepare for</label><input name="condition" value="{{ (ref.reason or '')[:200] if ref else '' }}"></div>
+  <div><label>Pick-up location <span class="req">*</span></label><input name="pickup" required value="{{ fac.name }}{{ ', ' ~ fac.address if fac.address }}"></div>
+  <div><label>Destination</label><input name="destination" value="{{ (ref.to_facility.name if ref.to_facility else ref.to_name) if ref else '' }}"></div>
+  <div><label>Contact phone <span class="req">*</span></label><input name="contact_phone" required value="{{ fac.phone or '' }}"></div>
+</div>
+<p class="hstack" style="margin-top:16px"><button class="btn">{{ icon('send','sm') }} Send request</button><a class="btn ghost" href="/ambulances">Cancel</a></p>
+<p class="xs faint">The owning facility is notified at once. Call them to confirm.</p></form>
+{% endblock %}

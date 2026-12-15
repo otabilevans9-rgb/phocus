@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if a else 'Add' }} ambulance{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb"><a href="/ambulances">Ambulances</a></div><h1>{{ 'Edit ' ~ a.call_sign if a else 'Add an ambulance' }}</h1></div></div>
+<form method="post" class="card" style="max-width:760px"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<div class="fgrid">
+  <div><label>Call sign / name <span class="req">*</span></label><input name="call_sign" value="{{ a.call_sign if a else '' }}" required placeholder="e.g. Coastline Amb 1"></div>
+  <div><label>Registration no.</label><input name="reg_no" value="{{ a.reg_no if a else '' }}"></div>
+  <div><label>Type</label><select name="kind">{% for k in AMB_KINDS %}<option {{ 'selected' if a and a.kind==k }}>{{ k }}</option>{% endfor %}</select></div>
+  <div><label>Status</label><select name="status">{% for s in AMB_STATUSES %}<option {{ 'selected' if a and a.status==s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Dispatch phone</label><input name="phone" value="{{ a.phone if a else (fac.phone or '') }}"></div>
+  <div><label>Crew</label><input name="crew" value="{{ a.crew if a else '' }}" placeholder="e.g. EMT + driver"></div>
+  <div class="full"><label>Equipment on board</label><input name="equipment" value="{{ a.equipment if a else '' }}" placeholder="Oxygen, stretcher, AED, suction…"></div>
+  <div class="full"><label class="check"><input type="checkbox" name="listed" value="1" {{ 'checked' if not a or a.listed }}> Show to other facilities in the network</label></div>
+</div>
+<p class="hstack" style="margin-top:16px"><button class="btn">Save</button><a class="btn ghost" href="/ambulances">Cancel</a>
+{% if a %}<span style="flex:1"></span><button class="btn danger sm" name="action" value="delete" onclick="return confirm('Remove this ambulance from the network?')">Remove</button>{% endif %}</p>
+</form>
+{% endblock %}
