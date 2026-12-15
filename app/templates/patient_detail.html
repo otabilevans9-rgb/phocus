@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}{{ p.full_name }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ p.full_name }}</h1><div class="muted">{{ p.hospital_no }} · {{ p.sex or '' }}{% if p.age is not none %} · {{ p.age }} yrs{% endif %}</div></div>
+  <div>{% if can_write('patients') %}<a class="btn ghost" href="/r/patients/{{ p.id }}/edit">Edit details</a>{% endif %}
+  {% if can_write('billing') %} <a class="btn sec" href="/billing/new?patient_id={{ p.id }}">New invoice</a>{% endif %}</div></div>
+<div class="grid g3">
+  <div class="card"><h2>Details</h2><dl class="kv">
+    <dt>Phone</dt><dd>{{ p.phone or '-' }}</dd><dt>Date of birth</dt><dd>{{ p.dob|d or '-' }}</dd>
+    <dt>Address</dt><dd>{{ p.address or '-' }}</dd><dt>Ghana Card</dt><dd>{{ p.ghana_card or '-' }}</dd>
+    <dt>NHIS no.</dt><dd>{{ p.nhis_no or '-' }}{% if p.nhis_expiry %} <span class="pill {{ 'bad' if p.nhis_expiry < today else 'ok' }}">{{ 'expired' if p.nhis_expiry < today else 'valid' }} {{ p.nhis_expiry|d }}</span>{% endif %}</dd>
+    <dt>Emergency</dt><dd>{{ p.emergency_contact or '-' }}</dd>
+    <dt>Allergies</dt><dd>{% if p.allergies %}<span class="pill bad">{{ p.allergies }}</span>{% else %}None recorded{% endif %}</dd></dl></div>
+  <div class="card" style="grid-column:span 2"><h2>Add</h2>
+    <div class="toolbar">{% for key, label in quick %}<a class="btn sec sm" href="/r/{{ key }}/new?patient_id={{ p.id }}&next=/patients/{{ p.id }}">{{ label }}</a>{% endfor %}</div>
+    {% if invoices %}<h3 style="margin-top:12px">Invoices</h3><div class="tablewrap"><table><tr><th>No.</th><th>Date</th><th>Payer</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr>
+    {% for i in invoices %}<tr><td><a href="/billing/{{ i.id }}">{{ i.number }}</a></td><td>{{ i.invoice_date|d }}</td><td>{{ i.payer }}</td><td class="num">{{ i.total|money }}</td><td class="num">{{ i.balance|money }}</td><td>{{ i.status }}</td></tr>{% endfor %}</table></div>{% endif %}
+  </div>
+</div>
+<div class="card"><h2>History</h2>
+  {% if events %}<ul class="timeline">{% for e in events %}<li><span>{{ e.date|d }}</span><span><span class="pill st-na">{{ e.kind }}</span></span><span>{{ e.text }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">No records yet.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Audit log</h1><div class="muted small">Last 500 changes made in this facility.</div></div></div>
+<div class="tablewrap"><table><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Record</th><th>Detail</th></tr>
+{% for r in rows %}<tr><td class="small">{{ r.at|d }}</td><td>{{ r.user_name }}</td><td>{{ r.action }}</td><td>{{ r.entity }}{% if r.entity_id %} #{{ r.entity_id }}{% endif %}</td><td class="small">{{ r.detail or '' }}</td></tr>{% else %}<tr><td colspan="5" class="muted">No activity yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
