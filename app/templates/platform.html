@@ -1,7 +1,0 @@
-{% extends "base.html" %}{% block title %}All facilities{% endblock %}
-{% block content %}
-<div class="head"><div><h1>All facilities</h1><div class="muted small">Standards readiness across every facility on this installation.</div></div></div>
-<div class="tablewrap"><table><tr><th>Facility</th><th>Type</th><th>Region</th><th>Ownership</th><th class="num">Readiness</th><th class="num">Gaps</th><th>Registered</th></tr>
-{% for f, score, c in rows %}<tr><td>{{ f.name }}</td><td>{{ TYPES[f.type_code].name }}</td><td>{{ f.region or '' }}</td><td>{{ f.ownership or '' }}</td>
-<td class="num"><span class="pill {{ 'ok' if score >= 80 else ('soon' if score >= 50 else 'bad') }}">{{ score }}%</span></td><td class="num">{{ c.fail }}</td><td class="small">{{ f.created_at|d }}</td></tr>{% else %}<tr><td colspan="7" class="muted">No facilities yet.</td></tr>{% endfor %}</table></div>
-{% endblock %}
