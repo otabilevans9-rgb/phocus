@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Users{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Users</h1><div class="muted small">Each person signs in with their own account. Their role decides which modules they can see.</div></div></div>
+<div class="tablewrap" style="margin-bottom:18px"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr>
+{% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td>
+<td><form method="post" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="{{ u.id }}">
+  <select name="role" onchange="this.form.submit()" {{ 'disabled' if u.id == current_user.id }} style="width:auto">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if u.role==k }}>{{ v[0] }}</option>{% endfor %}</select></form></td>
+<td>{{ 'Active' if u.active else 'Disabled' }}</td><td class="small">{{ u.last_login|d }}</td>
+<td style="white-space:nowrap">{% if u.id != current_user.id %}<form method="post" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="disable"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn ghost sm">{{ 'Disable' if u.active else 'Enable' }}</button></form>
+<form method="post" class="inline" onsubmit="var p=prompt('New password for {{ u.email }} (min 8 characters)');if(!p)return false;this.password.value=p;"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="reset"><input type="hidden" name="user_id" value="{{ u.id }}"><input type="hidden" name="password"><button class="btn ghost sm">Reset password</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>
+<form method="post" class="card" style="max-width:880px"><h2>Add user</h2><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="add">
+<div class="fgrid"><div><label>Name</label><input name="name" required></div><div><label>Email</label><input type="email" name="email" required></div>
+<div><label>Role</label><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k=='nurse' }}>{{ v[0] }}</option>{% endfor %}</select></div>
+<div><label>Temporary password (min 8)</label><input type="text" name="password" required minlength="8"></div></div>
+<p style="margin-top:14px"><button class="btn">Add user</button></p></form>
+{% endblock %}
