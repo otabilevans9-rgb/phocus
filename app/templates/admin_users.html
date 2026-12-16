@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Users</h1><div class="sub">{{ rows|length }} shown. Open a user to change their details, role, facility or password.</div></div>
+  <a class="btn" href="/admin/users/new">{{ icon('plus','sm') }} Add user</a></div>
+<form class="toolbar" method="get" onchange="this.requestSubmit()">
+  <div style="position:relative"><span style="position:absolute;left:10px;top:9px;color:var(--faint)">{{ icon('search','sm') }}</span><input type="search" name="q" value="{{ q }}" placeholder="Name, email or facility" style="padding-left:32px;min-width:260px"></div>
+  <div class="seg">{% for k, l in [('all','All'),('real','Real'),('demo','Demo'),('admins','Admins')] %}<label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if kind==k }}>{{ l }}</label>{% endfor %}</div>
+  <select name="role"><option value="">Any role</option>{% for k, r in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if role==k }}>{{ r[0] }}</option>{% endfor %}</select>
+</form>
+<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Facility</th><th>Role</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody>
+{% for u, f in rows %}<tr class="click" data-href="/admin/users/{{ u.id }}"><td><b style="font-weight:560">{{ u.name }}</b>{% if u.is_platform_admin %} <span class="pill accent plain">admin</span>{% endif %}</td><td class="small">{{ u.email }}</td>
+<td class="small">{{ f.name if f else '—' }}{% if f and f.is_demo %} <span class="pill plain">demo</span>{% endif %}</td><td class="small">{{ 'Platform admin' if u.is_platform_admin and not f else ROLES.get(u.role, (u.role,))[0] }}</td>
+<td class="small muted">{{ u.last_login|d if u.last_login else 'never' }}</td><td>{% if u.active %}<span class="pill ok">Active</span>{% else %}<span class="pill bad">Disabled</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6"><div class="empty">{{ icon('users') }}<div>No users match.</div></div></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_ui.html" import status %}{% from "_icons.html" import icon %}
+{% block title %}Referrals{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Referrals</h1><div class="sub">Patients sent to and received from facilities in the network.</div></div>
+  {% if can_write('network') %}<a class="btn" href="/referrals/new">{{ icon('send','sm') }} New referral</a>{% endif %}</div>
+<div class="toolbar">
+  <div class="seg"><a href="?box=in" class="{{ 'on' if box=='in' }}">Incoming{% if counts.in_open %} <span class="pill bad plain xs" style="padding:0 6px">{{ counts.in_open }}</span>{% endif %}</a><a href="?box=out" class="{{ 'on' if box=='out' }}">Outgoing{% if counts.out_open %} · {{ counts.out_open }}{% endif %}</a></div>
+  <div class="seg"><a href="?box={{ box }}" class="{{ 'on' if not st }}">All</a>{% for s in STATUSES %}<a href="?box={{ box }}&status={{ s }}" class="{{ 'on' if st==s }}">{{ s }}</a>{% endfor %}</div>
+</div>
+<div class="tablewrap"><table><thead><tr><th>Code</th><th>Patient</th><th>{{ 'From' if box=='in' else 'To' }}</th><th>Urgency</th><th>Specialty</th><th>Sent</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr class="click" data-href="/referrals/{{ r.id }}"><td class="tnum"><b>{{ r.code }}</b></td><td>{{ r.patient_name }}</td>
+<td>{{ r.from_facility.name if box=='in' else (r.to_facility.name if r.to_facility else (r.to_name ~ ' (letter)')) }}</td>
+<td>{{ status(r.urgency) }}</td><td class="muted">{{ r.specialty or '' }}</td><td class="small muted">{{ r.created_at|d }}</td><td>{{ status(r.status) }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">{{ icon('inbox') }}<div>No {{ 'incoming' if box=='in' else 'outgoing' }} referrals{{ ' with status ' ~ st if st }}.</div></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

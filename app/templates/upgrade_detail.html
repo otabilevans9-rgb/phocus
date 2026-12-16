@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% from "_upgrade_parts.html" import steps_card, diff_card %}
+{% block title %}{{ target.name }} plan{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ 'Upgrade' if r.kind=='upgrade' else 'Add service' }}: {{ target.name }}</h1>
+  <div class="muted small">{% if r.kind=='upgrade' and from_t %}From {{ from_t.name }} · {% endif %}started {{ r.created_at|d }} by {{ r.created_by or '' }}</div></div>
+  <div><span class="pill {{ 'ok' if r.status=='Approved' else ('bad' if r.status=='Rejected' else 'soon') }}" style="font-size:14px;padding:4px 12px">{{ r.status }}{% if r.status=='Approved' and not r.switched_at and r.effective_date %} - goes live {{ r.effective_date|d }}{% elif r.switched_at %} - live since {{ r.switched_at|d }}{% endif %}</span> <a class="btn ghost" href="/upgrade">Back</a></div></div>
+<div class="grid g2">
+<form class="card" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <h2>Application progress</h2>
+  {% set locked = r.status in CLOSED or not can_write('upgrade') %}
+  <div class="fgrid">
+    <div class="full"><label>Status</label><select name="status" {{ 'disabled' if locked }}>{% for s in statuses %}<option {{ 'selected' if r.status==s }}>{{ s }}</option>{% endfor %}</select>
+      <div class="help">Choose "Approved" only once the new category or service has been approved. The facility then switches to {{ target.name }}{{ '' if r.kind=='upgrade' else ' unit' }} automatically.</div></div>
+    <div><label>Date applied</label><input type="date" name="applied_on" value="{{ r.applied_on.isoformat() if r.applied_on else '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>Application reference</label><input name="application_ref" value="{{ r.application_ref or '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>Assessment date</label><input type="date" name="inspection_date" value="{{ r.inspection_date.isoformat() if r.inspection_date else '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>Decision date</label><input type="date" name="decision_date" value="{{ r.decision_date.isoformat() if r.decision_date else '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>New certificate no.{% if r.kind=='upgrade' %} (needed to approve){% endif %}</label><input name="licence_no" value="{{ r.licence_no or '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>Certificate type</label><select name="licence_type" {{ 'disabled' if locked }}><option></option><option {{ 'selected' if r.licence_type=='Provisional' }}>Provisional</option><option {{ 'selected' if r.licence_type=='Long-term' }}>Long-term</option></select></div>
+    <div><label>Certificate expiry</label><input type="date" name="licence_expiry" value="{{ r.licence_expiry.isoformat() if r.licence_expiry else '' }}" {{ 'disabled' if locked }}></div>
+    <div><label>Go-live date</label><input type="date" name="effective_date" value="{{ r.effective_date.isoformat() if r.effective_date else '' }}" {{ 'disabled' if locked }}>
+      <div class="help">The day the facility switches over. Leave blank to switch as soon as you record the approval. Until then everything keeps running unchanged.</div></div>
+    <div><label>New facility name (optional)</label><input name="new_name" value="{{ r.new_name or suggested_name or '' }}" placeholder="{{ fac.name }}" {{ 'disabled' if locked }}>
+      <div class="help">Used on receipts and reports from go-live. Leave as is to keep the current name.</div></div>
+    {% if r.kind == 'add_service' %}<div class="full"><label class="check"><input type="checkbox" name="replaces" value="1" {{ 'checked' if '[replaces-licence]' in (r.notes or '') }} {{ 'disabled' if locked }}> A new operating certificate was issued that replaces the current one</label></div>{% endif %}
+    <div class="full"><label>Notes</label><textarea name="notes" {{ 'disabled' if locked }}>{{ (r.notes or '')|replace('[replaces-licence]','')|trim }}</textarea></div>
+  </div>
+  {% if not locked %}<p style="margin-top:14px"><button class="btn">Save</button></p>{% endif %}
+</form>
+{% if ev %}<div class="card"><h2>Readiness for {{ target.name }}</h2>
+  {% set c = '#1f8a4c' if ev.score >= 80 else ('#a86400' if ev.score >= 50 else '#b42318') %}
+  <div class="score"><div class="ring" style="--p:{{ ev.score }};--c:{{ c }}"><b>{{ ev.score }}%</b></div><div class="small"><span class="pill bad">{{ ev.gaps|length }}</span> gaps</div></div>
+  <p style="margin-top:14px"><a class="btn sec sm" href="/upgrade/preview?kind={{ r.kind }}&target={{ r.target }}">Open the full checklist</a></p>
+  {% for g in ev.gaps[:8] %}<div class="small" style="padding:4px 0;border-top:1px solid var(--line)"><b>{{ g.label }}</b> <span class="muted">- {{ g.detail }}</span></div>{% endfor %}
+</div>{% else %}<div class="card"><h2>Completed</h2><p>{{ r.status }}{% if r.decision_date %} on {{ r.decision_date|d }}{% endif %}.{% if r.status=='Approved' and r.licence_no %} Certificate {{ r.licence_no }} was added to your operating certificates.{% endif %}</p></div>{% endif %}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Before go-live: set up</h2><p class="small muted">Do these while the application is in progress, so the facility runs as a {{ target.name }} from day one.</p>
+    {% for label, detail, link, ok in prep %}<div class="item" style="grid-template-columns:70px 1fr auto"><div>{% if ok is sameas true %}<span class="pill ok">Done</span>{% elif ok is sameas false %}<span class="pill soon">To do</span>{% else %}<span class="pill st-na">Check</span>{% endif %}</div>
+      <div><div class="lab">{{ label }}</div><div class="det">{{ detail }}</div></div><div><a class="small" href="{{ link }}">Open</a></div></div>{% endfor %}</div>
+  <div class="card"><h2>What carries over unchanged</h2><ul class="small">{% for c in carry %}<li>{{ c }}</li>{% endfor %}</ul>
+    <p class="small muted">Nothing is deleted or renumbered. At go-live the menus, modules and standards checks change to {{ target.name }}, the new operating certificate becomes the current one and the old one is kept as superseded. Staff who are signed in simply see the new menus on their next click.</p></div>
+</div>
+{% if ev %}{{ diff_card(diff, target) }}{% endif %}
+{{ steps_card(steps, caveat) }}
+{% endblock %}

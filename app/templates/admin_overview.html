@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_ui.html" import kpi, chart %}{% from "_icons.html" import icon %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Overview</h1><div class="sub">Every facility on {{ APP_NAME }}. Demo facilities are counted separately.</div></div>
+  <div class="actions"><a class="btn" href="/admin/facilities/new">{{ icon('plus','sm') }} Add facility</a><a class="btn sec" href="/admin/demo">{{ icon('box','sm') }} Demo data</a></div></div>
+<div class="grid g5" style="margin-bottom:14px">{% for k in kpis %}{{ kpi(k) }}{% endfor %}</div>
+<div class="toolbar"><span class="small muted">Charts show:</span><div class="seg">{% for k, l in [('real','Real facilities'),('demo','Demo facilities'),('all','All')] %}<a href="?kind={{ k }}" class="{{ 'on' if kind==k }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="grid g3">
+  <div class="card mb0"><div class="card-h"><h2>New facilities by month</h2></div>{{ chart(charts.signups) }}</div>
+  <div class="card mb0"><div class="card-h"><h2>By type</h2></div>{{ chart(charts.types) }}</div>
+  <div class="card mb0"><div class="card-h"><h2>By region</h2></div>{{ chart(charts.regions) }}</div>
+</div>
+<div class="grid g2 mt">
+  <div class="card p0 mb0"><div class="card-h"><h2>Latest sign-ups</h2><a class="small" href="/admin/facilities?kind=real">All →</a></div>
+    <table><thead><tr><th>Facility</th><th>Type</th><th>Region</th><th>Joined</th></tr></thead><tbody>
+    {% for f in recent %}<tr class="click" data-href="/admin/facilities/{{ f.id }}"><td><b style="font-weight:560">{{ f.name }}</b>{% if not f.active %} <span class="pill bad">suspended</span>{% endif %}</td><td class="muted">{{ TYPES[f.type_code].name }}</td><td>{{ f.region or '' }}</td><td class="small muted">{{ f.created_at|d }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty small">No real facilities yet. Share the sign-up link, or add one.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card p0 mb0"><div class="card-h"><h2>Recent activity</h2><a class="small" href="/admin/audit">Audit log →</a></div>
+    <table><tbody>{% for l in logs %}<tr><td class="small muted" style="white-space:nowrap">{{ l.at|d }}</td><td class="small"><b style="font-weight:560">{{ l.user_name }}</b> {{ l.action }} {{ l.entity }}{% if l.detail %} · <span class="muted">{{ l.detail[:70] }}</span>{% endif %}</td><td class="small muted">{{ fnames.get(l.facility_id, '') }}</td></tr>
+    {% else %}<tr><td class="empty small">No activity yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

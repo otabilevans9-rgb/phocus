@@ -1,0 +1,15 @@
+{% from "_icons.html" import icon %}
+<div class="art">
+  <a href="/" style="display:flex;gap:10px;align-items:center;color:#fff"><div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2dd4bf,#6366f1);display:grid;place-items:center;font-weight:800">P</div><b style="letter-spacing:.06em">{{ APP_NAME }}</b></a>
+  <div>
+    <h2>The operating system for Ghanaian health facilities.</h2>
+    <ul>
+      <li>{{ icon('users') }} Patients, OPD, maternity, wards, lab and imaging</li>
+      <li>{{ icon('share') }} Referral network with nearby facilities ranked for you</li>
+      <li>{{ icon('ambulance') }} Find and request an available ambulance</li>
+      <li>{{ icon('pill') }} Send e-prescriptions straight to a pharmacy</li>
+      <li>{{ icon('shield') }} Live standards readiness and expiry alerts</li>
+    </ul>
+  </div>
+  <div class="small" style="color:#6b7fa3">{{ COMPANY }} · {{ COMPANY_FULL }}</div>
+</div>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_upgrade_parts.html" import steps_card, diff_card %}
+{% block title %}{{ target.name }} readiness{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ 'Upgrade to' if kind=='upgrade' else 'Add unit:' }} {{ target.name }}</h1>
+  <div class="muted small">How your facility measures up today against the official requirements for {{ 'a ' ~ target.name if kind=='upgrade' else 'this service' }}.</div></div>
+  <div>{% if open_req %}<a class="btn" href="/upgrade/{{ open_req.id }}">Open existing plan</a>{% elif can_write('upgrade') %}
+  <form method="post" action="/upgrade/start" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="target" value="{{ target.code }}"><button class="btn">Start this plan</button></form>{% endif %}
+  <a class="btn ghost" href="/upgrade">Back</a></div></div>
+{% set c = '#1f8a4c' if ev.score >= 80 else ('#a86400' if ev.score >= 50 else '#b42318') %}
+<div class="grid g3"><div class="card"><div class="score"><div class="ring" style="--p:{{ ev.score }};--c:{{ c }}"><b>{{ ev.score }}%</b></div>
+  <div class="small">ready for {{ target.name }}<br><span class="pill bad">{{ ev.gaps|length }}</span> gaps to close</div></div></div>
+  <div class="card" style="grid-column:span 2"><h3>Top gaps</h3>
+  {% for g in ev.gaps[:6] %}<div class="small" style="padding:4px 0;border-top:1px solid var(--line)"><b>{{ g.label }}</b> <span class="muted">- {{ g.detail }}</span></div>{% else %}<p class="muted">No gaps. You look ready to apply.</p>{% endfor %}
+  {% if ev.gaps|length > 6 %}<p class="small muted">+ {{ ev.gaps|length - 6 }} more below</p>{% endif %}</div></div>
+{{ diff_card(diff, target) }}
+{% include "_sections.html" %}
+{{ steps_card(steps, caveat) }}
+{% endblock %}

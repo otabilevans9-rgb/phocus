@@ -1,0 +1,68 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ APP_NAME }}</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}</script>
+<link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css?v={{ ASSET_V }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232dd4bf'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+{% if current_user.is_authenticated %}
+<script src="/static/vendor/htmx.min.js?v={{ ASSET_V }}" defer></script>
+<script src="/static/vendor/chart.min.js?v={{ ASSET_V }}" defer></script>
+<script>document.addEventListener('DOMContentLoaded',function(){if(window.htmx){htmx.config.responseHandling=[{code:'204',swap:false},{code:'...',swap:true}];htmx.config.scrollIntoViewOnBoost=false;htmx.config.historyCacheSize=0;htmx.config.refreshOnHistoryMiss=true}})</script>
+{% endif %}
+<script src="/static/app.js?v={{ ASSET_V }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body {% if current_user.is_authenticated %}hx-boost="true"{% endif %}>
+<div id="progress"></div>
+{% set shell = current_user.is_authenticated %}
+{% if shell %}
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="/dashboard"><div class="logo">P</div><div><b>{{ APP_NAME }}</b><span>{{ COMPANY }}</span></div></a>
+    {% if fac %}<div class="fac-chip"><b>{{ fac.name }}</b>{{ ftype.name }}{% if fac.is_demo %} · demo{% endif %}</div>
+    {% elif current_user.is_platform_admin %}<div class="fac-chip"><b>Platform admin</b>All facilities</div>{% endif %}
+    <nav class="nav">
+      {% for key, label, ic, href in nav %}
+        {% if key == 'office' %}<div class="sep"></div>{% endif %}
+        <a href="{{ href }}" class="{{ 'on' if hub == key }}">{{ icon(ic) }}<span>{{ label }}</span></a>
+      {% endfor %}
+      {% if current_user.is_platform_admin and fac %}<div class="sep"></div><a href="/admin/exit" hx-boost="false">{{ icon('shield') }}<span>Back to admin</span></a>{% endif %}
+    </nav>
+    <div class="side-foot">{% if fac %}{{ fac.district or fac.region or '' }}{% else %}{{ COMPANY }}{% endif %}</div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="search-btn" type="button" onclick="openCmd()">{{ icon('search','sm') }}<span>Search patients, pages, actions…</span><kbd>Ctrl K</kbd></button>
+      <div class="sp"></div>
+      {% if quick_menu %}<div class="menu"><button class="btn sm" data-menu type="button">{{ icon('plus','sm') }} New</button>
+        <div class="menu-pop">{% for lab, href, ic in quick_menu %}<a href="{{ href }}">{{ icon(ic,'sm') }} {{ lab }}</a>{% endfor %}</div></div>{% endif %}
+      <button class="icon-btn" type="button" onclick="toggleTheme()" title="Light / dark">{{ icon('moon') }}</button>
+      <div class="menu"><button class="icon-btn" data-menu type="button" title="Notifications" hx-get="/notifications/panel" hx-target="#notif-panel" hx-trigger="click">{{ icon('bell') }}<span class="dot" id="bell-count" style="display:{{ 'grid' if unread else 'none' }}">{{ unread }}</span></button>
+        <div class="menu-pop" style="width:360px"><div class="hd">Notifications</div><div id="notif-panel"><div class="empty small">Loading…</div></div></div></div>
+      <div class="menu"><button class="icon-btn" data-menu type="button" style="width:auto;padding:0 4px"><span class="avatar">{{ current_user.name[:1]|upper }}{{ (current_user.name.split()[-1][:1] if ' ' in current_user.name else '')|upper }}</span></button>
+        <div class="menu-pop"><div class="hd"><b style="color:var(--ink)">{{ current_user.name }}</b><br>{{ 'Platform admin' if current_user.is_platform_admin else ROLES.get(current_user.role, (current_user.role,))[0] }}</div>
+          {% if current_user.is_platform_admin %}<a href="/admin/exit" hx-boost="false">{{ icon('shield','sm') }} Admin console</a>{% endif %}
+          <a href="/account">{{ icon('key','sm') }} Change password</a>
+          {% if can('users') %}<a href="/settings">{{ icon('settings','sm') }} Facility settings</a>{% endif %}
+          <a href="/logout" hx-boost="false">{{ icon('logout','sm') }} Sign out</a></div></div>
+    </header>
+    <main class="content">
+      {% if admin_viewing %}<div class="banner" style="background:var(--accent-soft)">{{ icon('shield') }}<div style="flex:1">You are inside <b>{{ fac.name }}</b> as platform admin, with owner rights. Changes are recorded under your name.</div><a class="btn sm accent" href="/admin/exit" hx-boost="false">Back to admin</a></div>{% endif %}
+      {% if announcement %}<div class="banner" style="{{ {'warning':'background:var(--warn-soft)','danger':'background:var(--bad-soft)'}.get(announcement.level,'') }}">{{ icon('bell') }}<div style="flex:1">{{ announcement.text }}</div>{% if announcement.link %}<a class="btn sm sec" href="{{ announcement.link }}" target="_blank" rel="noopener">Details</a>{% endif %}</div>{% endif %}
+      {% if hub_tabs %}<nav class="tabs">{% for lab, href in hub_tabs %}<a href="{{ href }}" class="{{ 'on' if request.path == href or request.path.startswith(href ~ '/') }}">{{ lab }}</a>{% endfor %}</nav>{% endif %}
+      {% if recent_switch and request.path == '/dashboard' %}<div class="banner">{{ icon('check') }}<div>Since {{ recent_switch.switched_at|d }}, {{ fac.name }} runs as a <b>{{ ftype.name }}</b>{% if recent_switch.kind == 'add_service' %} with its new unit active{% endif %}. Records carried over and new modules are in the menu. <a href="/compliance">See the new standards checks</a>.</div></div>{% endif %}
+{% else %}<main class="content" style="margin:40px auto;max-width:720px">{% endif %}
+      {% block content %}{% endblock %}
+{% if shell %}
+    </main>
+  </div>
+</div>
+<div class="cmdk" id="cmdk"><div class="cmdk-box"><input id="cmdk-in" placeholder="Search patients, pages and actions…" autocomplete="off"><div class="cmdk-list" id="cmdk-list"></div></div></div>
+{% else %}</main>{% endif %}
+<div class="toasts">{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="toast {{ cat }}"><div>{{ m }}</div><button type="button" onclick="this.parentNode.remove()">×</button></div>{% endfor %}{% endwith %}</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Invoice {{ inv.number }}{% endblock %}
+{% block content %}
+<div class="head noprint"><h1>Invoice {{ inv.number }}</h1><div><a class="btn sec" href="#" onclick="print();return false">Print receipt</a> <a class="btn ghost" href="/billing">Back</a></div></div>
+<div class="card receipt">
+  <div style="display:flex;justify-content:space-between;gap:20px">
+    <div><h2 style="margin:0">{{ fac.name }}</h2><div class="small muted">{{ fac.address or '' }}{% if fac.phone %} · {{ fac.phone }}{% endif %}<br>{{ ftype.name }}{% if fac.licence_reg_no %} · Reg. no. {{ fac.licence_reg_no }}{% endif %}</div></div>
+    <div class="right"><b>{{ 'RECEIPT' if inv.status=='Paid' else 'INVOICE' }}</b><div class="small">{{ inv.number }}<br>{{ inv.invoice_date|d }}</div>
+      {% if inv.status=='Cancelled' %}<span class="pill bad">CANCELLED</span>{% endif %}</div>
+  </div>
+  <p style="margin:14px 0 6px"><b>Customer:</b> {{ inv.customer }}{% if inv.patient %} ({{ inv.patient.hospital_no }}){% endif %} · <b>Payer:</b> {{ inv.payer }}
+    {% if inv.payer=='NHIS' and inv.patient %} · NHIS no. {{ inv.patient.nhis_no or 'not recorded' }}{% endif %}</p>
+  <table><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Amount</th></tr>
+  {% for l in inv.lines %}<tr><td>{{ l.description }}</td><td class="num">{{ l.qty|round(2) }}</td><td class="num">{{ l.unit_price|money }}</td><td class="num">{{ l.amount|money }}</td></tr>{% endfor %}
+  <tr><td colspan="3" class="right"><b>Total (GHS)</b></td><td class="num"><b>{{ inv.total|money }}</b></td></tr>
+  <tr><td colspan="3" class="right">Paid</td><td class="num">{{ inv.paid|money }}</td></tr>
+  <tr><td colspan="3" class="right"><b>Balance</b></td><td class="num"><b>{{ inv.balance|money }}</b></td></tr></table>
+  {% if inv.payments %}<p class="small muted" style="margin-top:10px">{% for p in inv.payments %}{{ p.paid_on|d }}: GHS {{ p.amount|money }} by {{ p.method }}{% if p.reference %} (ref {{ p.reference }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  <p class="small muted">Issued by {{ inv.created_by or '' }}.</p>
+</div>
+{% if can_write('billing') and inv.status != 'Cancelled' %}
+<div class="grid g3 noprint">
+  {% if inv.balance > 0 %}<form method="post" class="card"><h3>Record payment</h3><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="pay">
+    <p><label>Amount</label><input type="number" step="any" name="amount" value="{{ inv.balance }}"></p>
+    <p><label>Method</label><select name="method"><option>Cash</option><option>Mobile money</option><option>Card</option><option>Bank transfer</option><option>NHIS</option><option>Insurance</option></select></p>
+    <p><label>Reference</label><input name="reference"></p><button class="btn sm">Save payment</button></form>{% endif %}
+  {% if inv.payer == 'NHIS' %}<form method="post" class="card"><h3>NHIS claim</h3><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="claim">
+    <p><select name="claim_status">{% for c in claim_opts %}<option {{ 'selected' if inv.claim_status==c }}>{{ c }}</option>{% endfor %}</select></p><button class="btn sm">Update</button></form>{% endif %}
+  {% if eff_role in ('owner','admin') %}<form method="post" class="card" onsubmit="return confirm('Cancel this invoice? Any drugs on it go back into stock.')"><h3>Cancel invoice</h3><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="cancel">
+    <p class="small muted">Owners and admins only. Stock is returned to the original batches.</p><button class="btn danger sm">Cancel invoice</button></form>{% endif %}
+</div>{% endif %}
+{% endblock %}

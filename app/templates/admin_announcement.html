@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Announcement{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Announcement</h1><div class="sub">A message shown at the top of every facility's pages, e.g. planned maintenance or a new feature.</div></div></div>
+<form method="post" class="card" style="max-width:760px"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="fgrid">
+    <div class="full"><label>Message</label><textarea name="text" maxlength="400" placeholder="PHOCUS will be down for maintenance on Sunday 21 Dec, 1–2 am.">{{ cur.get('text','') }}</textarea></div>
+    <div><label>Style</label><select name="level">{% for k, l in [('info','Information'),('warning','Warning'),('danger','Urgent')] %}<option value="{{ k }}" {{ 'selected' if cur.get('level')==k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Link (optional)</label><input name="link" value="{{ cur.get('link','') }}" placeholder="https://…"></div>
+    <div class="full"><label class="check"><input type="checkbox" name="on" value="1" {{ 'checked' if cur.get('on') }}> Show it now</label></div>
+  </div>
+  <p style="margin-top:14px"><button class="btn">Save</button></p>
+  <p class="xs faint">Facilities see a change within a minute.</p>
+</form>
+{% endblock %}

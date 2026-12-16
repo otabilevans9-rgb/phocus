@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% from "_region_district.html" import region_district with context %}
+{% block title %}{{ f.name if f else 'Add facility' }}{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+{% macro val(k, default='') %}{{ v.get(k) if v.get(k) is not none else (f[k] if f and f[k] is not none else default) }}{% endmacro %}
+<div class="head"><div><div class="crumb"><a href="/admin/facilities">Facilities</a></div>
+  <h1>{{ f.name if f else 'Add a facility' }}{% if f and f.is_demo %} <span class="pill accent plain">demo</span>{% endif %}{% if f and not f.active %} <span class="pill bad">suspended</span>{% endif %}</h1>
+  {% if f %}<div class="sub">{{ TYPES[f.type_code].name }} · joined {{ f.created_at|d }} · ID {{ f.id }}</div>{% endif %}</div>
+  {% if f %}<div class="actions">
+    <form method="post" action="/admin/facilities/{{ f.id }}/open" class="inline"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn accent">{{ icon('arrow','sm') }} Open as this facility</button></form>
+    <a class="btn sec" href="/admin/users/new?facility_id={{ f.id }}">{{ icon('plus','sm') }} Add user</a>
+    <form method="post" class="inline" onsubmit="return confirm('{{ 'Suspend this facility? Its users will be signed out and cannot sign in.' if f.active else 'Re-activate this facility?' }}')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn {{ 'danger' if f.active else 'sec' }}" name="action" value="{{ 'suspend' if f.active else 'activate' }}">{{ 'Suspend' if f.active else 'Re-activate' }}</button></form>
+  </div>{% endif %}</div>
+{% if f %}
+<div class="grid g4" style="margin-bottom:14px">
+  <div class="kpi"><div class="l">Patients</div><div class="v">{{ stats.patients }}</div><div class="d">{{ stats.visits }} consultations</div></div>
+  <div class="kpi"><div class="l">Staff · beds</div><div class="v">{{ stats.staff }} · {{ stats.beds }}</div><div class="d">{{ stats.ambulances }} ambulance{{ '' if stats.ambulances == 1 else 's' }}</div></div>
+  <div class="kpi"><div class="l">Invoices · stock items</div><div class="v">{{ stats.invoices }} · {{ stats.stock }}</div><div class="d">{{ stats.refs }} referrals in/out</div></div>
+  <div class="kpi"><div class="l">Standards readiness</div><div class="v">{{ ev.score ~ '%' if ev else '—' }}</div><div class="d">{{ (ev.counts.fail ~ ' gaps') if ev else '' }}</div></div>
+</div>{% endif %}
+<div class="grid g3">
+<form method="post" class="card span2 mb0"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <h2>Facility details</h2>
+  <div class="fgrid">
+    <div class="full"><label>Name <span class="req">*</span></label><input name="name" value="{{ val('name') }}" required></div>
+    <div><label>Type <span class="req">*</span></label><select name="type_code" required>{% for g, ts in groups.items() %}<optgroup label="{{ g }}">{% for t in ts %}<option value="{{ t.code }}" {{ 'selected' if (v.get('type_code') or (f.type_code if f else ''))==t.code }}>{{ t.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+      {% if f %}<div class="help">Changing the type switches modules and standards at once. For a planned upgrade use the facility's own Upgrade page.</div>{% endif %}</div>
+    <div><label>Ownership</label><select name="ownership">{% for o in OWNERSHIP %}<option {{ 'selected' if (v.get('ownership') or (f.ownership if f else ''))==o }}>{{ o }}</option>{% endfor %}</select></div>
+    {{ region_district(v.get('region') or (f.region if f else ''), v.get('district') or (f.district if f else '')) }}
+    <div><label>Town</label><input name="town" value="{{ val('town') }}"></div>
+    <div><label>Address</label><input name="address" value="{{ val('address') }}"></div>
+    <div><label>Phone</label><input name="phone" value="{{ val('phone') }}"></div>
+    <div><label>Email</label><input name="email" type="email" value="{{ val('email') }}"></div>
+    <div><label>Latitude</label><input name="lat" value="{{ val('lat') }}" placeholder="5.5878"></div>
+    <div><label>Longitude</label><input name="lng" value="{{ val('lng') }}" placeholder="-0.1032"></div>
+    {% if f %}<div><label>Patient number prefix</label><input name="patient_prefix" value="{{ val('patient_prefix') }}"></div>
+    <div><label>Invoice prefix</label><input name="invoice_prefix" value="{{ val('invoice_prefix') }}"></div>{% endif %}
+    <div class="full" style="display:flex;gap:18px;flex-wrap:wrap">
+      {% for k, l, d in [('active','Active (users can sign in)',true),('listed','Listed in the network directory',true),('emergency_24h','24-hour emergency',false),('nhis_provider','NHIS-accredited provider',false),('is_demo','Demo facility (only visible to other demo facilities)',false)] %}
+      <label class="check"><input type="checkbox" name="{{ k }}" value="1" {{ 'checked' if (v.get(k) if v else (f[k] if f else d)) }}> {{ l }}</label>{% endfor %}</div>
+    <div class="full"><label>Specialties</label><div class="grid g3" style="gap:4px 12px;margin-top:6px">{% set cur = (f.specialty_list if f else []) %}{% for s in SPECIALTIES %}<label class="check"><input type="checkbox" name="specialties" value="{{ s }}" {{ 'checked' if s in cur }}> {{ s }}</label>{% endfor %}</div></div>
+    <div class="full"><label>About</label><textarea name="about" maxlength="500">{{ val('about') }}</textarea></div>
+    {% if not f %}
+    <div class="full"><h2 class="mt">Owner account</h2></div>
+    <div><label>Owner name</label><input name="owner_name" value="{{ v.get('owner_name','') }}"></div>
+    <div><label>Owner email <span class="req">*</span></label><input name="owner_email" type="email" value="{{ v.get('owner_email','') }}" required></div>
+    <div><label>Password</label><input name="owner_password" placeholder="Leave blank to generate one"></div>
+    {% endif %}
+  </div>
+  <p class="hstack" style="margin-top:16px"><button class="btn">{{ 'Save changes' if f else 'Create facility' }}</button><a class="btn ghost" href="/admin/facilities">Cancel</a></p>
+</form>
+<div>
+  {% if f %}<div class="card"><div class="card-h"><h2>Users</h2><a class="small" href="/admin/users/new?facility_id={{ f.id }}">Add →</a></div>
+    {% for u in users %}<a class="li" href="/admin/users/{{ u.id }}" style="color:inherit"><span class="avatar" style="width:28px;height:28px;font-size:11px">{{ u.name[:1] }}</span><div style="min-width:0"><div class="t small">{{ u.name }}</div><div class="m">{{ u.email }}</div></div><span class="r"><span class="pill plain">{{ ROLES.get(u.role, (u.role,))[0] }}</span>{% if not u.active %}<br><span class="pill bad">disabled</span>{% endif %}</span></a>
+    {% else %}<div class="small muted">No users.</div>{% endfor %}</div>
+  <div class="card"><h2>Quick links</h2><div class="stack small">
+    <div><a href="/admin/audit?q={{ f.name|urlencode }}">Admin changes to this facility</a></div>
+    {% if f.lat %}<div><a target="_blank" href="https://www.openstreetmap.org/?mlat={{ f.lat }}&mlon={{ f.lng }}#map=15/{{ f.lat }}/{{ f.lng }}">Location on the map</a></div>{% endif %}
+  </div></div>{% else %}
+  <div class="card"><h2>What happens</h2><p class="small muted" style="margin:0">The facility is created with an owner account. Share the email and password with the owner; they can change the password after signing in.</p></div>{% endif %}
+</div>
+</div>
+{% endblock %}

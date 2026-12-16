@@ -1,0 +1,6 @@
+{% from "_icons.html" import icon %}
+{% for n in rows %}
+<a href="{{ n.href or '#' }}" style="align-items:flex-start;{{ '' if n.read else 'background:var(--brand-soft)' }}">
+  <span style="color:var(--brand-2);margin-top:2px">{{ icon({'referral':'share','ambulance':'ambulance','rx':'pill'}.get(n.kind,'bell'),'sm') }}</span>
+  <span><b style="font-weight:600;color:var(--ink)">{{ n.title }}</b><br><span class="small muted">{{ n.body }}</span><br><span class="xs faint">{{ n.created_at|d }}</span></span></a>
+{% else %}<div class="empty small">You're all caught up.</div>{% endfor %}

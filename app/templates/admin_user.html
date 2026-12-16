@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}{{ u.name if u else 'Add user' }}{% endblock %}
+{% block content %}
+{% set v = form or {} %}
+<div class="head"><div><div class="crumb"><a href="/admin/users">Users</a></div><h1>{{ u.name if u else 'Add a user' }}</h1>
+  {% if u %}<div class="sub">{{ u.email }} · created {{ u.created_at|d }} · last sign-in {{ u.last_login|d if u.last_login else 'never' }}</div>{% endif %}</div>
+  {% if u and u.facility %}<a class="btn sec" href="/admin/facilities/{{ u.facility_id }}">{{ icon('building','sm') }} {{ u.facility.name }}</a>{% endif %}</div>
+<div class="grid g3">
+<form method="post" class="card span2 mb0"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="fgrid">
+    <div><label>Full name <span class="req">*</span></label><input name="name" value="{{ v.get('name') or (u.name if u else '') }}" required></div>
+    <div><label>Email (sign-in) <span class="req">*</span></label><input name="email" type="email" value="{{ v.get('email') or (u.email if u else '') }}" required></div>
+    <div class="full"><label>Facility</label><select name="facility_id"><option value="">— none (platform admin only) —</option>
+      {% set cur = (v.get('facility_id') or (u.facility_id|string if u and u.facility_id else '')) %}
+      {% for f in facs %}<option value="{{ f.id }}" {{ 'selected' if cur == f.id|string }}>{{ f.name }}{{ ' (demo)' if f.is_demo }}</option>{% endfor %}</select></div>
+    <div><label>Role</label><select name="role">{% for k, r in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if (v.get('role') or (u.role if u else 'clinician'))==k }}>{{ r[0] }}</option>{% endfor %}</select></div>
+    {% if not u %}<div><label>Password</label><input name="password" placeholder="Leave blank to generate one"></div>{% endif %}
+    <div class="full" style="display:flex;gap:18px;flex-wrap:wrap">
+      <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if (u.active if u else True) }}> Active (can sign in)</label>
+      <label class="check"><input type="checkbox" name="is_platform_admin" value="1" {{ 'checked' if u and u.is_platform_admin }}> Platform admin (full access to this console)</label></div>
+  </div>
+  <p class="hstack" style="margin-top:16px"><button class="btn">{{ 'Save changes' if u else 'Create user' }}</button><a class="btn ghost" href="/admin/users">Cancel</a></p>
+</form>
+<div>{% if u %}
+  <form method="post" class="card"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="password">
+    <h2>Reset password</h2><input name="new_password" placeholder="New password (blank = generate)"><p class="small muted">The new password is shown once after saving.</p><button class="btn sec sm">Set password</button></form>
+  {% if u.id != current_user.id %}<form method="post" class="card" onsubmit="return confirm('Delete {{ u.email }}? This cannot be undone. To block sign-in but keep the account, untick Active instead.')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="delete">
+    <h2>Delete user</h2><p class="small muted">Records they created stay. Prefer unticking “Active” to block sign-in.</p><button class="btn danger sm">Delete user</button></form>{% endif %}
+{% endif %}</div>
+</div>
+{% endblock %}

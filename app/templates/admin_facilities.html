@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Facilities{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Facilities</h1><div class="sub">{{ rows|length }} shown. Open one to edit it, manage its users, suspend it or work inside it.</div></div>
+  <a class="btn" href="/admin/facilities/new">{{ icon('plus','sm') }} Add facility</a></div>
+<form class="toolbar" method="get" onchange="this.requestSubmit()">
+  <div style="position:relative"><span style="position:absolute;left:10px;top:9px;color:var(--faint)">{{ icon('search','sm') }}</span><input type="search" name="q" value="{{ q }}" placeholder="Name, town or district" style="padding-left:32px;min-width:240px"></div>
+  <div class="seg">{% for k, l in [('all','All'),('real','Real'),('demo','Demo')] %}<label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if kind==k }}>{{ l }}</label>{% endfor %}</div>
+  <select name="type"><option value="">Any type</option>{% for code, t in TYPES.items() %}<option value="{{ code }}" {{ 'selected' if tc==code }}>{{ t.name }}</option>{% endfor %}</select>
+  <select name="region"><option value="">Any region</option>{% for r in REGIONS %}<option {{ 'selected' if reg==r }}>{{ r }}</option>{% endfor %}</select>
+  <select name="status"><option value="">Any status</option><option value="active" {{ 'selected' if st=='active' }}>Active</option><option value="suspended" {{ 'selected' if st=='suspended' }}>Suspended</option></select>
+</form>
+<div class="tablewrap"><table><thead><tr><th>Facility</th><th>Type</th><th>Region / district</th><th class="num">Users</th><th class="num">Patients</th><th>Network</th><th>Status</th><th>Joined</th></tr></thead><tbody>
+{% for f in rows %}<tr class="click" data-href="/admin/facilities/{{ f.id }}"><td><b style="font-weight:560">{{ f.name }}</b>{% if f.is_demo %} <span class="pill accent plain">demo</span>{% endif %}</td>
+<td class="muted">{{ TYPES[f.type_code].name if f.type_code in TYPES else f.type_code }}</td><td class="small">{{ f.region or '' }}<br><span class="muted">{{ f.district or '' }}</span></td>
+<td class="num">{{ users.get(f.id, 0) }}</td><td class="num">{{ pats.get(f.id, 0) }}</td>
+<td>{% if f.listed %}<span class="pill ok">Listed</span>{% else %}<span class="pill">Hidden</span>{% endif %}{% if f.lat is none %} <span class="pill soon plain" title="No map location">no map</span>{% endif %}</td>
+<td>{% if f.active %}<span class="pill ok">Active</span>{% else %}<span class="pill bad">Suspended</span>{% endif %}</td><td class="small muted">{{ f.created_at|d }}</td></tr>
+{% else %}<tr><td colspan="8"><div class="empty">{{ icon('building') }}<div>No facilities match.</div></div></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

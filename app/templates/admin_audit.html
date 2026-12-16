@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Audit log</h1><div class="sub">Latest 500 changes across all facilities, including everything done from this console.</div></div></div>
+<form class="toolbar" method="get"><div style="position:relative"><span style="position:absolute;left:10px;top:9px;color:var(--faint)">{{ icon('search','sm') }}</span><input type="search" name="q" value="{{ q }}" placeholder="User, action, record or detail" style="padding-left:32px;min-width:300px"></div></form>
+<div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>Facility</th><th>Action</th><th>Record</th><th>Detail</th></tr></thead><tbody>
+{% for l in rows %}<tr><td class="small muted" style="white-space:nowrap">{{ l.at|d }}</td><td class="small">{{ l.user_name }}</td><td class="small">{{ fnames.get(l.facility_id, '—') }}</td><td><span class="pill plain">{{ l.action }}</span></td><td class="small">{{ l.entity }}{% if l.entity_id %} #{{ l.entity_id }}{% endif %}</td><td class="small muted">{{ l.detail or '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty small">Nothing recorded{{ ' for “' ~ q ~ '”' if q }}.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

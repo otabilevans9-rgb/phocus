@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if obj and obj.id else 'Add' }} {{ reg.singular }}{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb"><a href="/r/{{ key }}">{{ reg.title }}</a></div><h1>{{ 'Edit' if obj and obj.id else 'Add' }} {{ reg.singular }}</h1></div></div>
+<div class="card" style="max-width:960px">
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="next" value="{{ request.args.get('next','') }}">
+  <div class="fgrid">
+  {% for f in reg.fields %}
+    {% set v = form_value(f, obj) %}
+    <div class="{{ 'full' if f.type in ('textarea','patient','file') }}">
+    {% if f.type == 'bool' %}
+      <label class="check"><input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if v }}> {{ f.label }}</label>
+    {% else %}
+      <label>{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+      {% if f.type == 'textarea' %}<textarea name="{{ f.name }}">{{ v or '' }}</textarea>
+      {% elif f.type == 'select' %}<select name="{{ f.name }}" {{ 'required' if f.required }}><option value=""></option>
+        {% for cv, cl in choices_for(f, fac) %}{% if cv %}<option value="{{ cv }}" {{ 'selected' if v == cv }}>{{ cl }}</option>{% endif %}{% endfor %}</select>
+      {% elif f.type == 'patient' %}<input name="{{ f.name }}" list="dl-patients" value="{{ v or '' }}" placeholder="Type a name or folder number, then pick from the list" {{ 'required' if f.required }} autocomplete="off">
+        <datalist id="dl-patients">{% for p in patients %}<option value="{{ p }}">{% endfor %}</datalist>
+        <div class="help">Not registered yet? <a href="/r/patients/new" target="_blank">Register patient</a> then refresh.</div>
+      {% elif f.type == 'ward' %}<select name="{{ f.name }}" {{ 'required' if f.required }}><option value=""></option>
+        {% for w in wards %}<option value="{{ w.id }}" {{ 'selected' if v|string == w.id|string }}>{{ w.name }} ({{ w.beds }} beds)</option>{% endfor %}</select>
+        {% if not wards %}<div class="help">Set up wards first: <a href="/r/wards/new">add a ward</a>.</div>{% endif %}
+      {% elif f.type == 'company' %}<select name="{{ f.name }}"><option value=""></option>
+        {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if v|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select>
+      {% elif f.type == 'file' %}{% if obj and obj.filename %}<div class="small">Current: <a href="/files/{{ obj.id }}" target="_blank">{{ file_label(obj.filename) }}</a> (upload a new file to replace)</div>{% endif %}
+        <input type="file" name="{{ f.name }}" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx">
+      {% elif f.type == 'date' %}<input type="date" name="{{ f.name }}" value="{{ v or '' }}" {{ 'required' if f.required }}>
+      {% elif f.type in ('int','float') %}<input type="number" step="{{ '1' if f.type=='int' else 'any' }}" name="{{ f.name }}" value="{{ v if v is not none else '' }}" {{ 'required' if f.required }}>
+      {% else %}<input type="text" name="{{ f.name }}" value="{{ v or '' }}" {{ 'required' if f.required }}>{% endif %}
+    {% endif %}
+    {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <p style="margin-top:20px" class="hstack"><button class="btn">Save</button>
+    {% if not (obj and obj.id) %}<button class="btn sec" name="again" value="1">Save and add another</button>{% endif %}
+    <a class="btn ghost" href="/r/{{ key }}">Cancel</a></p>
+</form>
+{% if obj and obj.id %}
+<form method="post" action="/r/{{ key }}/{{ obj.id }}/delete" onsubmit="return confirm('Delete this {{ reg.singular }}? This cannot be undone.')" style="margin-top:8px;text-align:right">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn danger sm">Delete</button></form>
+{% endif %}
+</div>
+{% endblock %}

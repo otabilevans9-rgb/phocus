@@ -1,0 +1,33 @@
+{# Region + dependent district dropdown. Needs `geo` (dict region -> districts) and `geo_other` in context. #}
+{% macro region_district(region='', district='', required=False) %}
+{% set known = district in geo.get(region, []) %}
+<div><label>Region{% if required %} <span class="req">*</span>{% endif %}</label>
+  <select name="region" id="rd-region" {{ 'required' if required }}>
+    <option value="">Choose region...</option>
+    {% for r in geo %}<option {{ 'selected' if region == r }}>{{ r }}</option>{% endfor %}
+  </select></div>
+<div><label>District{% if required %} <span class="req">*</span>{% endif %}</label>
+  <select name="district" id="rd-district" {{ 'required' if required }} data-current="{{ district if known else (geo_other if district else '') }}">
+    <option value="">{{ 'Choose region first' if not region else 'Choose district...' }}</option>
+  </select>
+  <input name="district_other" id="rd-other" placeholder="Type the district name" value="{{ '' if known else (district or '') }}" style="margin-top:6px;display:none">
+</div>
+<script>
+(function(){
+  const GEO = {{ geo|tojson }}, OTHER = {{ geo_other|tojson }};
+  const reg = document.getElementById('rd-region'), dis = document.getElementById('rd-district'), oth = document.getElementById('rd-other');
+  function fill(keep){
+    const list = GEO[reg.value] || [];
+    const cur = keep ? dis.dataset.current : '';
+    dis.innerHTML = '<option value="">' + (reg.value ? 'Choose district...' : 'Choose region first') + '</option>' +
+      list.map(d => '<option' + (d === cur ? ' selected' : '') + '>' + d + '</option>').join('') +
+      (reg.value ? '<option' + (cur === OTHER ? ' selected' : '') + '>' + OTHER + '</option>' : '');
+    dis.disabled = !reg.value; toggle();
+  }
+  function toggle(){ const o = dis.value === OTHER; oth.style.display = o ? 'block' : 'none'; oth.required = o; }
+  reg.addEventListener('change', () => fill(false));
+  dis.addEventListener('change', toggle);
+  fill(true);
+})();
+</script>
+{% endmacro %}

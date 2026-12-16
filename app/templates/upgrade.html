@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_upgrade_parts.html" import steps_card %}
+{% block title %}Upgrade & add services{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Upgrade & add services</h1><div class="muted small">Currently set up as a <b>{{ ftype.name }}</b>{% if addons %} with {{ addons|map(attribute='name')|join(', ') }}{% endif %}.</div></div></div>
+<div class="grid g2">
+  <form class="card" method="get" action="/upgrade/preview"><input type="hidden" name="kind" value="upgrade">
+    <h2>Move to a higher category</h2>
+    <p class="small muted">For example a clinic becoming a primary hospital. See exactly what the new category needs and how ready you are, before you apply.</p>
+    <p><select name="target" required><option value="">Choose the new category...</option>
+      {% for g, ts in groups.items() %}{% if ts %}<optgroup label="{{ g }}">{% for t in ts %}<option value="{{ t.code }}">{{ t.name }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}</select></p>
+    <button class="btn">See what's needed</button></form>
+  <form class="card" method="get" action="/upgrade/preview"><input type="hidden" name="kind" value="add_service">
+    <h2>Add a service unit</h2>
+    <p class="small muted">For example adding a laboratory, X-ray or ultrasound, a pharmacy or physiotherapy to your current facility. The unit is checked against the official requirements for that service.</p>
+    <p><select name="target" required><option value="">Choose the service...</option>{% for t in addon_opts %}<option value="{{ t.code }}">{{ t.name }}</option>{% endfor %}</select></p>
+    <button class="btn">See what's needed</button></form>
+</div>
+{% if addons %}<div class="card"><h2>Active service units</h2><div class="tablewrap"><table><tr><th>Unit</th><th></th></tr>
+{% for a in addons %}<tr><td>{{ a.name }}</td><td class="right">{% if eff_role in ('owner','admin') %}<form method="post" action="/upgrade/addon/remove" class="inline" onsubmit="return confirm('Stop tracking {{ a.name }} as a unit? Records are kept.')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="code" value="{{ a.code }}"><button class="btn ghost sm">Remove unit</button></form>{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}
+<div class="card"><h2>Applications</h2><div class="tablewrap"><table><tr><th>Started</th><th>Type</th><th>Target</th><th>Status</th><th>Application ref</th><th></th></tr>
+{% for r in reqs %}<tr><td>{{ r.created_at|d }}</td><td>{{ 'Upgrade' if r.kind=='upgrade' else 'Add service' }}</td><td>{{ TYPES[r.target].name }}</td>
+<td><span class="pill {{ 'ok' if r.status=='Approved' else ('bad' if r.status=='Rejected' else ('st-na' if r.status=='Withdrawn' else 'soon')) }}">{{ r.status }}</span></td><td>{{ r.application_ref or '' }}</td><td><a href="/upgrade/{{ r.id }}">Open</a></td></tr>
+{% else %}<tr><td colspan="6" class="muted">No upgrade or service applications yet.</td></tr>{% endfor %}</table></div></div>
+{{ steps_card(steps, caveat) }}
+{% endblock %}

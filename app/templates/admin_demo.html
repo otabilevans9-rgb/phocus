@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}Demo data{% endblock %}
+{% block content %}
+<div class="head"><div><div class="crumb">Platform admin</div><h1>Demo data</h1>
+  <div class="sub">A network of dummy facilities with staff accounts, patients, consultations, invoices, stock, referrals, ambulances and e-prescriptions. Demo facilities only see each other, never real ones.</div></div></div>
+<div class="grid g3">
+  <div class="card span2 mb0" id="demo-box">
+    {% if exists %}<div class="banner">{{ icon('check') }}<div>Demo data is loaded: {{ rows|map(attribute=1)|map(attribute='id')|unique|list|length }} facilities and {{ rows|length }} accounts. Every demo account uses the password <b>{{ password }}</b>.</div></div>{% endif %}
+    <h2>{{ 'Top up demo data' if exists else 'Load demo data' }}</h2>
+    <p class="small muted">Runs in {{ steps|length }} short steps. Anything already there is skipped, so it is safe to run again.</p>
+    <ol id="steps" class="small" style="padding-left:18px">{% for s in steps %}<li data-i="{{ loop.index0 }}">{{ s }} <span class="muted"></span></li>{% endfor %}</ol>
+    <button class="btn" id="load-btn" type="button" onclick="loadDemo()">{{ icon('box','sm') }} {{ 'Run again' if exists else 'Load demo data' }}</button>
+    <div class="bar mt" style="max-width:420px"><i id="demo-bar" style="width:0"></i></div>
+  </div>
+  <div class="card mb0"><h2>Remove demo data</h2>
+    <p class="small muted">Deletes every demo facility, its users and all its records. Real facilities are not touched.</p>
+    <form method="post" action="/admin/demo/remove" class="stack"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input name="confirm" placeholder="Type REMOVE to confirm" autocomplete="off"><button class="btn danger sm" {{ 'disabled' if not exists }}>Remove all demo data</button></form></div>
+</div>
+{% if rows %}
+<div class="card p0 mt"><div class="card-h"><h2>Demo accounts</h2><span class="small muted">Password for all: <b>{{ password }}</b></span></div>
+<table><thead><tr><th>Facility</th><th>Type</th><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>
+{% for u, f in rows %}<tr><td>{% if loop.first or rows[loop.index0-1][1].id != f.id %}<a href="/admin/facilities/{{ f.id }}"><b style="font-weight:560">{{ f.name }}</b></a>{% endif %}</td><td class="small muted">{% if loop.first or rows[loop.index0-1][1].id != f.id %}{{ TYPES[f.type_code].name }} · {{ f.town or f.region }}{% endif %}</td>
+<td>{{ u.name }}</td><td class="tnum">{{ u.email }}</td><td class="small">{{ ROLES.get(u.role, (u.role,))[0] }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<script>
+async function loadDemo(){
+  const btn=document.getElementById('load-btn'); btn.disabled=true;
+  const items=[...document.querySelectorAll('#steps li')], bar=document.getElementById('demo-bar');
+  for(let i=0;i<items.length;i++){
+    const li=items[i], s=li.querySelector('span'); s.textContent=' — working…';
+    try{
+      const fd=new FormData(); fd.append('_csrf','{{ csrf_token }}');
+      const r=await fetch('/admin/demo/step/'+i,{method:'POST',body:fd}); const j=await r.json();
+      if(!j.ok){s.textContent=' — failed: '+j.msg; s.style.color='var(--bad)'; btn.disabled=false; return}
+      s.textContent=' — '+j.msg; s.style.color='var(--ok)';
+    }catch(e){s.textContent=' — failed: '+e; s.style.color='var(--bad)'; btn.disabled=false; return}
+    bar.style.width=Math.round((i+1)/items.length*100)+'%';
+  }
+  setTimeout(()=>location.reload(),800);
+}
+</script>
+{% endblock %}
