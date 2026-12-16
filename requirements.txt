@@ -1,7 +1,0 @@
-Flask>=3.0
-Flask-SQLAlchemy>=3.1
-Flask-Login>=0.6
-psycopg[binary]>=3.2
-vercel-blob>=0.5.0
-waitress>=3.0
-pypdf>=4.0
